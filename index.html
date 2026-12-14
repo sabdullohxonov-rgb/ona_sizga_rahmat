@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ona, sizga rahmat — @sadi.vsn</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Responsive 9:16 portrait stage */
+    .stage {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      background: #040710;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.92);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Overlay controls (hidden automatically during playback & 1080p export) */
+    .controls {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 10;
+    }
+
+    .controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(248, 210, 136, 0.78);
+      background: rgba(8, 13, 26, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 0 30px rgba(248, 210, 136, 0.28);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .play-btn:hover {
+      background: rgba(14, 22, 42, 0.86);
+    }
+
+    .play-btn:active {
+      transform: scale(0.94);
+    }
+
+    .play-btn svg {
+      width: 28px;
+      height: 28px;
+      fill: #f8d288;
+      margin-left: 3px;
+    }
+
+    .export-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 210, 136, 0.45);
+      background: rgba(12, 16, 28, 0.78);
+      color: #f4dfb0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .export-btn:active {
+      transform: scale(0.96);
+    }
+
+    .export-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: #f4dfb0;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Sleek bottom scene-jump & scrubber toolbar (visible only when paused/previewing) */
+    .scrubber-bar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 18px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(8, 12, 22, 0.78);
+      border: 1px solid rgba(248, 210, 136, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-label {
+      color: #f5dfb0;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .scrub-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(248, 210, 136, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scrub-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f8d288;
+      border: 2px solid #090e1a;
+      box-shadow: 0 0 8px rgba(248, 210, 136, 0.7);
+      cursor: pointer;
+    }
+
+    .scene-jumps {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .scene-btn {
+      flex: 1;
+      padding: 6px 0;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 210, 136, 0.28);
+      background: rgba(248, 210, 136, 0.08);
+      color: #f6e0b2;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .scene-btn.active,
+    .scene-btn:hover {
+      background: rgba(248, 210, 136, 0.28);
+      color: #fff6de;
+      border-color: rgba(248, 210, 136, 0.65);
+    }
+
+    /* Export progress pill */
+    .status-pill {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.88);
+      border: 1px solid rgba(248, 210, 136, 0.4);
+      color: #f6dca4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      z-index: 20;
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* Export result / message modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 315px;
+      background: #0b1120;
+      border: 1px solid rgba(248, 210, 136, 0.36);
+      border-radius: 18px;
+      padding: 22px 20px;
+      text-align: center;
+      color: #f5e6c4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #f8dfa8;
+    }
+
+    .modal-card p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: rgba(245, 230, 196, 0.8);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(248, 210, 136, 0.45);
+      background: rgba(248, 210, 136, 0.14);
+      color: #fae5b8;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #e5b762, #c9923a);
+      color: #090d18;
+      border: none;
+    }
+
+    .modal-btn.ghost {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.72);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="sceneCanvas" width="1080" height="1920"></canvas>
+
+    <!-- Native DOM audio element (iPhone Safari + Chrome compatible) -->
+    <audio id="bgAudio" playsinline webkit-playsinline preload="auto">
+      <source src="./audio.mp4" type="audio/mp4" />
+      <source src="./audio.mp3" type="audio/mpeg" />
+    </audio>
+
+    <div class="status-pill" id="statusPill">1080p yozilmoqda: 0%</div>
+
+    <div class="controls" id="controls">
+      <button class="play-btn" id="playBtn" aria-label="Play">
+        <svg id="playIcon" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"></path>
+        </svg>
+      </button>
+
+      <button class="export-btn" id="exportBtn" aria-label="1080p Eksport">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12"></path>
+          <path d="M7 10l5 5 5-5"></path>
+          <path d="M5 20h14"></path>
+        </svg>
+        <span>1080p Eksport</span>
+      </button>
+
+      <!-- Preview Scrubber & 4 Scene Quick-Jump Buttons -->
+      <div class="scrubber-bar" id="scrubberBar">
+        <div class="scrubber-row">
+          <input type="range" class="scrub-slider" id="scrubSlider" min="0" max="31.600" step="0.05" value="1.80" />
+          <span class="time-label" id="timeLabel">0:01 / 0:31</span>
+        </div>
+        <div class="scene-jumps">
+          <button class="scene-btn" data-t="1.80" data-scene="1">1-sahna</button>
+          <button class="scene-btn" data-t="9.20" data-scene="2">2-sahna</button>
+          <button class="scene-btn" data-t="16.40" data-scene="3">3-sahna</button>
+          <button class="scene-btn" data-t="24.00" data-scene="4">4-sahna</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Result / Status Modal -->
+    <div class="modal-backdrop" id="exportModal">
+      <div class="modal-card">
+        <h3 id="modalTitle">Video tayyor</h3>
+        <p id="exportInfo">1080×1920 formatda yozib olindi. Quyidagi tugmalardan biri orqali saqlang.</p>
+        <div class="modal-actions">
+          <a class="modal-btn primary" id="downloadLink" download="ona-sizga-rahmat.mp4">Faylni saqlash</a>
+          <button class="modal-btn" id="shareBtn" style="display:none;">Ulashish / Galereya</button>
+          <button class="modal-btn ghost" id="closeModalBtn">Yopish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CORE CONSTANTS & STANDARD CANVAS 2D BUFFERS
+      // ============================================================
+      var W = 1080;
+      var H = 1920;
+      var DURATION = 31.600;
+      var GROUND_Y = 1435; // World ground line for outdoor scenes
+      var FLOOR_Y = 1410;  // Room floor line for Scene 3
+
+      var canvas = document.getElementById('sceneCanvas');
+      var ctx = canvas.getContext('2d');
+
+      // Standard offscreen silhouette & outer golden rim canvases (no OffscreenCanvas)
+      var silCanvas = document.createElement('canvas');
+      silCanvas.width = W;
+      silCanvas.height = H;
+      var silCtx = silCanvas.getContext('2d');
+
+      var rimCanvas = document.createElement('canvas');
+      rimCanvas.width = W;
+      rimCanvas.height = H;
+      var rimCtx = rimCanvas.getContext('2d');
+
+      // Dedicated transparent crescent moon canvas (240x240) using destination-out
+      var moonCanvas = document.createElement('canvas');
+      moonCanvas.width = 240;
+      moonCanvas.height = 240;
+      var moonCtx = moonCanvas.getContext('2d');
+      (function buildTransparentMoon() {
+        moonCtx.clearRect(0, 0, 240, 240);
+        var mg = moonCtx.createRadialGradient(132, 110, 12, 120, 120, 62);
+        mg.addColorStop(0, '#fff7dc');
+        mg.addColorStop(0.65, '#f8d288');
+        mg.addColorStop(1, '#e4b158');
+        moonCtx.fillStyle = mg;
+        moonCtx.beginPath();
+        moonCtx.arc(120, 120, 52, 0, Math.PI * 2);
+        moonCtx.fill();
+
+        moonCtx.globalCompositeOperation = 'destination-out';
+        moonCtx.beginPath();
+        moonCtx.arc(100, 111, 47, 0, Math.PI * 2);
+        moonCtx.fill();
+        moonCtx.globalCompositeOperation = 'source-over';
+      })();
+
+      // Anti-banding 128x128 subtle monochrome grain
+      var grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 128;
+      grainCanvas.height = 128;
+      var grainCtx = grainCanvas.getContext('2d');
+      (function buildGrain() {
+        var img = grainCtx.createImageData(128, 128);
+        var d = img.data;
+        var seed = 4729;
+        for (var i = 0; i < d.length; i += 4) {
+          seed = (seed * 16807) % 2147483647;
+          var v = seed & 255;
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+          d[i + 3] = 9;
+        }
+        grainCtx.putImageData(img, 0, 0);
+      })();
+      var grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+      // Deterministic PRNG & Math Helpers
+      function createRng(seed) {
+        var s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+      function clamp(v, min, max) {
+        return v < min ? min : (v > max ? max : v);
+      }
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+      function smoothstep(edge0, edge1, x) {
+        var t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      // ============================================================
+      // 2. PRE-GENERATED AMBIENT PARTICLES
+      // ============================================================
+      var rng = createRng(3162026);
+
+      var stars = [];
+      for (var i = 0; i < 128; i++) {
+        stars.push({
+          x: rng() * W,
+          y: rng() * (H * 0.66),
+          r: 0.9 + rng() * 2.1,
+          phase: rng() * Math.PI * 2,
+          speed: 0.7 + rng() * 1.8,
+          cross: rng() > 0.86
+        });
+      }
+
+      var leaves = [];
+      for (var l = 0; l < 24; l++) {
+        leaves.push({
+          x: rng() * W,
+          y: 360 + rng() * 1020,
+          vx: -20 - rng() * 28,
+          vy: 18 + rng() * 24,
+          size: 9 + rng() * 11,
+          rot: rng() * Math.PI * 2,
+          rotSpeed: (rng() - 0.5) * 1.6,
+          sway: rng() * Math.PI * 2
+        });
+      }
+
+      var cityBokeh = [];
+      for (var cb = 0; cb < 28; cb++) {
+        cityBokeh.push({
+          x: rng() * W,
+          y: 1120 + rng() * 240,
+          r: 4 + rng() * 14,
+          alpha: 0.08 + rng() * 0.16,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      var motes = [];
+      for (var m = 0; m < 44; m++) {
+        motes.push({
+          x: rng() * W,
+          y: 480 + rng() * 920,
+          r: 1.4 + rng() * 3.0,
+          vx: -14 - rng() * 24,
+          vy: -12 - rng() * 24,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      var rainStreaks = [];
+      for (var rs = 0; rs < 64; rs++) {
+        rainStreaks.push({
+          x: 520 + rng() * 480,
+          y: 260 + rng() * 780,
+          len: 28 + rng() * 44,
+          speed: 440 + rng() * 300,
+          alpha: 0.18 + rng() * 0.28
+        });
+      }
+
+      var glassDrops = [];
+      for (var gd = 0; gd < 22; gd++) {
+        glassDrops.push({
+          x: 540 + rng() * 430,
+          y: 280 + rng() * 720,
+          r: 2.2 + rng() * 3.4,
+          speed: 14 + rng() * 26,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      var duaSparks = [];
+      for (var ds = 0; ds < 36; ds++) {
+        duaSparks.push({
+          x: 340 + rng() * 320,
+          y: 660 + rng() * 520,
+          r: 1.5 + rng() * 2.8,
+          speed: 28 + rng() * 42,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      // ============================================================
+      // 3. EXACT UZBEK SUBTITLES (31.600s)
+      // ============================================================
+      var subtitles = [
+        { start: 0.60, end: 3.00, lines: ["Ona, sizga rahmat."] },
+        { start: 3.10, end: 6.35, lines: ["Shunchaki borligingiz", "uchun rahmat."] },
+        { start: 6.65, end: 10.25, lines: ["Hayotimdagi eng qiyin vaziyatlarda", "men bilan birga bo‘lganingiz uchun,"] },
+        { start: 10.25, end: 13.65, lines: ["doim meni qo‘llab-quvvatlaganingiz", "uchun rahmat."] },
+        { start: 14.05, end: 19.85, lines: ["Siz oilamizdagi eng so‘nggi pullarni ham", "qo‘rqmasdan men uchun sarfladingiz."] },
+        { start: 20.25, end: 24.15, lines: ["Siz doim meni kelajagim", "yaxshi bo‘lishini istadingiz."] },
+        { start: 24.25, end: 27.15, lines: ["Doim menga yordam berdingiz."] },
+        { start: 27.25, end: 30.65, lines: ["Men shuning uchun ham", "sizni yaxshi ko‘raman."], italic: true }
+      ];
+
+      // ============================================================
+      // 4. UNIFIED OFFSCREEN SILHOUETTE + OUTER GOLDEN RIM ENGINE
+      // ============================================================
+      function renderUnifiedSilhouette(drawFn, rimDx, rimDy, rimColor, rimAlpha, fillColor) {
+        silCtx.clearRect(0, 0, W, H);
+        silCtx.save();
+        silCtx.fillStyle = '#000000';
+        drawFn(silCtx);
+        silCtx.restore();
+
+        // Build offset warm golden outer rim strictly outside exterior boundary
+        rimCtx.clearRect(0, 0, W, H);
+        rimCtx.save();
+        rimCtx.drawImage(silCanvas, rimDx, rimDy);
+        rimCtx.globalCompositeOperation = 'source-in';
+        rimCtx.fillStyle = rimColor || '#f8d288';
+        rimCtx.fillRect(0, 0, W, H);
+        rimCtx.globalCompositeOperation = 'destination-out';
+        rimCtx.drawImage(silCanvas, 0, 0);
+        rimCtx.restore();
+
+        ctx.save();
+        ctx.globalAlpha = rimAlpha != null ? rimAlpha : 0.92;
+        ctx.shadowColor = rimColor || '#f8d288';
+        ctx.shadowBlur = 14;
+        ctx.drawImage(rimCanvas, 0, 0);
+        ctx.shadowBlur = 0;
+        ctx.drawImage(rimCanvas, 0, 0);
+        ctx.restore();
+
+        // Solid deep midnight fill (#050812)
+        rimCtx.clearRect(0, 0, W, H);
+        rimCtx.save();
+        rimCtx.drawImage(silCanvas, 0, 0);
+        rimCtx.globalCompositeOperation = 'source-in';
+        rimCtx.fillStyle = fillColor || '#050812';
+        rimCtx.fillRect(0, 0, W, H);
+        rimCtx.restore();
+
+        ctx.drawImage(rimCanvas, 0, 0);
+      }
+
+      // ============================================================
+      // 5. CONTINUOUS BEZIER ARM BUILDER (Zero joint circles/seams)
+      // ============================================================
+      function drawContinuousBezierArm(c, sx, sy, ex, ey, wx, wy, rShoulder, rElbow, rWrist) {
+        var v1x = ex - sx, v1y = ey - sy;
+        var l1 = Math.hypot(v1x, v1y) || 1;
+        var n1x = -v1y / l1, n1y = v1x / l1;
+
+        var v2x = wx - ex, v2y = wy - ey;
+        var l2 = Math.hypot(v2x, v2y) || 1;
+        var n2x = -v2y / l2, n2y = v2x / l2;
+
+        var enx = n1x + n2x, eny = n1y + n2y;
+        var enl = Math.hypot(enx, eny) || 1;
+        enx /= enl;
+        eny /= enl;
+
+        var sTopX = sx + n1x * rShoulder, sTopY = sy + n1y * rShoulder;
+        var sBotX = sx - n1x * rShoulder, sBotY = sy - n1y * rShoulder;
+
+        var eTopX = ex + enx * rElbow, eTopY = ey + eny * rElbow;
+        var eBotX = ex - enx * rElbow, eBotY = ey - eny * rElbow;
+
+        var wTopX = wx + n2x * rWrist, wTopY = wy + n2y * rWrist;
+        var wBotX = wx - n2x * rWrist, wBotY = wy - n2y * rWrist;
+
+        c.beginPath();
+        c.moveTo(sTopX, sTopY);
+        c.quadraticCurveTo(
+          (sTopX + eTopX) * 0.5 + n1x * 2,
+          (sTopY + eTopY) * 0.5 + n1y * 2,
+          eTopX, eTopY
+        );
+        c.quadraticCurveTo(
+          (eTopX + wTopX) * 0.5 + n2x * 1.5,
+          (eTopY + wTopY) * 0.5 + n2y * 1.5,
+          wTopX, wTopY
+        );
+        c.quadraticCurveTo(
+          wx + (v2x / l2) * (rWrist * 1.15),
+          wy + (v2y / l2) * (rWrist * 1.15),
+          wBotX, wBotY
+        );
+        c.quadraticCurveTo(
+          (wBotX + eBotX) * 0.5 - n2x * 1.5,
+          (wBotY + eBotY) * 0.5 - n2y * 1.5,
+          eBotX, eBotY
+        );
+        c.quadraticCurveTo(
+          (eBotX + sBotX) * 0.5 - n1x * 2,
+          (eBotY + sBotY) * 0.5 - n1y * 2,
+          sBotX, sBotY
+        );
+        c.closePath();
+        c.fill();
+      }
+
+      // ============================================================
+      // 6. HIERARCHICAL HEAD BUILDERS (Strict neckPivot + 24px overlap)
+      // ============================================================
+      function drawMotherHeadAtPivot(c, neckX, neckY, facingRight, tiltRad) {
+        c.save();
+        c.translate(neckX, neckY);
+        c.scale(facingRight ? 1 : -1, 1);
+        if (tiltRad) c.rotate(tiltRad);
+
+        // +24px cervical neck & headscarf drape overlap into shoulders/collar
+        c.beginPath();
+        c.moveTo(-26, 26);
+        c.lineTo(22, 26);
+        c.lineTo(18, -14);
+        c.lineTo(-24, -14);
+        c.closePath();
+        c.fill();
+
+        // Modest 45-50 y.o. Uzbek mother profile: ro'mol headscarf with soft rear turmak bun
+        c.beginPath();
+        c.moveTo(-26, 10);
+        c.bezierCurveTo(-40, -10, -48, -32, -46, -48); // rear turmak bun curve
+        c.bezierCurveTo(-45, -66, -30, -82, -10, -86); // headscarf crown
+        c.bezierCurveTo(10, -88, 25, -76, 29, -58);    // ro'mol front edge
+        c.bezierCurveTo(30, -52, 30, -48, 32, -44);    // gentle forehead
+        c.bezierCurveTo(36, -39, 39, -35, 37, -31);    // soft nose
+        c.bezierCurveTo(33, -29, 32, -26, 34, -23);    // upper lip
+        c.bezierCurveTo(31, -19, 33, -16, 30, -12);    // lower lip
+        c.bezierCurveTo(27, -4, 19, 2, 10, 4);         // warm chin wrapped in ro'mol
+        c.bezierCurveTo(2, 12, -14, 16, -26, 10);      // headscarf drape under chin
+        c.closePath();
+        c.fill();
+
+        c.restore();
+      }
+
+      function drawSonHeadAtPivot(c, neckX, neckY, facingRight, tiltRad) {
+        c.save();
+        c.translate(neckX, neckY);
+        c.scale(facingRight ? 1 : -1, 1);
+        if (tiltRad) c.rotate(tiltRad);
+
+        // +24px cervical neck overlap into jacket collar
+        c.beginPath();
+        c.moveTo(-16, 24);
+        c.lineTo(14, 24);
+        c.lineTo(13, -14);
+        c.lineTo(-15, -14);
+        c.closePath();
+        c.fill();
+
+        // Clean natural young adult son profile
+        c.beginPath();
+        c.moveTo(-16, -8);
+        c.bezierCurveTo(-29, -24, -33, -50, -23, -72);
+        c.bezierCurveTo(-8, -88, 16, -90, 31, -76);
+        c.bezierCurveTo(37, -71, 36, -64, 28, -62);
+        c.bezierCurveTo(30, -55, 30, -50, 32, -45);
+        c.bezierCurveTo(36, -40, 39, -36, 37, -33);
+        c.bezierCurveTo(33, -31, 32, -29, 34, -26);
+        c.bezierCurveTo(31, -22, 33, -19, 30, -15);
+        c.bezierCurveTo(26, -7, 17, -3, 8, -3);
+        c.lineTo(-14, 4);
+        c.closePath();
+        c.fill();
+
+        c.restore();
+      }
+
+      // ============================================================
+      // 7. SHARED ENVIRONMENT, TRANSPARENT MOON, LAMP & WATERMARK
+      // ============================================================
+      function drawNightSky(t, panY, warmHorizonAlpha) {
+        var skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        skyGrad.addColorStop(0, '#040814');
+        skyGrad.addColorStop(0.45, '#091429');
+        skyGrad.addColorStop(0.78, '#13223b');
+        skyGrad.addColorStop(1, '#080e1c');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        if (warmHorizonAlpha > 0) {
+          var hGrad = ctx.createRadialGradient(W * 0.5, H * 0.74 + panY * 0.7, 40, W * 0.5, H * 0.74 + panY * 0.7, 780);
+          hGrad.addColorStop(0, 'rgba(244, 178, 84, ' + (0.34 * warmHorizonAlpha) + ')');
+          hGrad.addColorStop(0.55, 'rgba(186, 114, 46, ' + (0.12 * warmHorizonAlpha) + ')');
+          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = hGrad;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Twinkling stars with gentle parallax
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          var sy = s.y + panY * 0.25;
+          if (sy < -20 || sy > H * 0.78) continue;
+          var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+          ctx.fillStyle = 'rgba(252, 236, 198, ' + (0.76 * tw) + ')';
+          ctx.beginPath();
+          ctx.arc(s.x, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.cross && tw > 0.7) {
+            ctx.strokeStyle = 'rgba(252, 236, 198, ' + (0.44 * tw) + ')';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3.2, sy);
+            ctx.lineTo(s.x + s.r * 3.2, sy);
+            ctx.moveTo(s.x, sy - s.r * 3.2);
+            ctx.lineTo(s.x, sy + s.r * 3.2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawTransparentCrescentMoon(cx, cy, scale, glowAlpha) {
+        ctx.save();
+        var glowR = 145 * scale;
+        var glow = ctx.createRadialGradient(cx, cy, 18 * scale, cx, cy, glowR);
+        glow.addColorStop(0, 'rgba(250, 214, 138, ' + (0.30 * glowAlpha) + ')');
+        glow.addColorStop(0.5, 'rgba(232, 180, 96, ' + (0.10 * glowAlpha) + ')');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        var drawSize = 240 * scale;
+        ctx.drawImage(moonCanvas, cx - drawSize * 0.5, cy - drawSize * 0.5, drawSize, drawSize);
+        ctx.restore();
+      }
+
+      function drawCityBokeh(t, alpha) {
+        ctx.save();
+        for (var i = 0; i < cityBokeh.length; i++) {
+          var b = cityBokeh[i];
+          var pulse = 0.65 + 0.35 * Math.sin(t * 1.4 + b.phase);
+          var g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r);
+          g.addColorStop(0, 'rgba(248, 198, 114, ' + (b.alpha * alpha * pulse) + ')');
+          g.addColorStop(1, 'rgba(248, 198, 114, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFallingLeaves(t, alpha, speedMult) {
+        var mult = speedMult || 1;
+        ctx.save();
+        for (var i = 0; i < leaves.length; i++) {
+          var lf = leaves[i];
+          var lx = ((lf.x + lf.vx * mult * t + Math.sin(t * 1.5 + lf.sway) * 26) % (W + 120) + (W + 120)) % (W + 120) - 60;
+          var ly = ((lf.y + lf.vy * t) % 1040) + 380;
+          var rot = lf.rot + lf.rotSpeed * t;
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(rot);
+          ctx.fillStyle = 'rgba(238, 182, 88, ' + (0.62 * alpha) + ')';
+          ctx.beginPath();
+          ctx.moveTo(-lf.size, 0);
+          ctx.quadraticCurveTo(0, -lf.size * 0.55, lf.size, 0);
+          ctx.quadraticCurveTo(0, lf.size * 0.55, -lf.size, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawGlowingMotes(t, alpha, windMult) {
+        var wm = windMult || 1;
+        ctx.save();
+        for (var i = 0; i < motes.length; i++) {
+          var m = motes[i];
+          var mx = ((m.x + m.vx * wm * t) % (W + 80) + (W + 80)) % (W + 80) - 40;
+          var my = ((m.y + m.vy * t + Math.sin(t * 1.8 + m.phase) * 18) % 960 + 960) % 960 + 440;
+          var tw = 0.45 + 0.55 * Math.sin(t * 2.2 + m.phase);
+          ctx.fillStyle = 'rgba(252, 224, 152, ' + (0.58 * alpha * tw) + ')';
+          ctx.beginPath();
+          ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawOrnateLamp(x, groundY, topY, t, scale) {
+        var s = scale || 1;
+        ctx.save();
+        ctx.translate(x, groundY);
+        ctx.scale(s, s);
+        ctx.translate(-x, -groundY);
+
+        var flicker = 0.94 + 0.06 * Math.sin(t * 3.1 + x * 0.01);
+        var cone = ctx.createRadialGradient(x - 10, topY + 28, 12, x - 25, topY + 250, 560);
+        cone.addColorStop(0, 'rgba(255, 224, 152, ' + (0.62 * flicker) + ')');
+        cone.addColorStop(0.28, 'rgba(240, 176, 82, ' + (0.28 * flicker) + ')');
+        cone.addColorStop(0.7, 'rgba(204, 126, 44, ' + (0.08 * flicker) + ')');
+        cone.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.arc(x - 10, topY + 120, 560, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#060a14';
+        ctx.beginPath();
+        ctx.moveTo(x - 14, groundY + 10);
+        ctx.lineTo(x - 9, groundY - 60);
+        ctx.lineTo(x - 6, topY + 70);
+        ctx.lineTo(x + 6, topY + 70);
+        ctx.lineTo(x + 9, groundY - 60);
+        ctx.lineTo(x + 14, groundY + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(x - 16, topY + 66, 32, 10);
+
+        ctx.beginPath();
+        ctx.moveTo(x - 28, topY + 14);
+        ctx.lineTo(x + 28, topY + 14);
+        ctx.lineTo(x + 18, topY + 66);
+        ctx.lineTo(x - 18, topY + 66);
+        ctx.closePath();
+        ctx.fillStyle = '#ffdf9a';
+        ctx.fill();
+        ctx.strokeStyle = '#060a14';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x - 36, topY + 14);
+        ctx.quadraticCurveTo(x, topY - 22, x + 36, topY + 14);
+        ctx.closePath();
+        ctx.fillStyle = '#060a14';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, topY - 12, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        var core = ctx.createRadialGradient(x, topY + 40, 2, x, topY + 40, 36);
+        core.addColorStop(0, 'rgba(255, 252, 232, 0.95)');
+        core.addColorStop(1, 'rgba(255, 210, 120, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(x, topY + 40, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawHillAndGrass(groundY) {
+        ctx.save();
+        ctx.fillStyle = '#04070f';
+        ctx.beginPath();
+        ctx.moveTo(-40, H + 120);
+        ctx.lineTo(-40, groundY + 12);
+        ctx.quadraticCurveTo(W * 0.5, groundY - 24, W + 40, groundY + 14);
+        ctx.lineTo(W + 40, H + 120);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#04070f';
+        ctx.lineWidth = 3;
+        for (var x = 18; x < W; x += 26) {
+          var curveY = groundY + 12 - Math.sin((x / W) * Math.PI) * 22;
+          var h = 14 + ((x * 37) % 24);
+          var lean = ((x * 13) % 14) - 7;
+          ctx.beginPath();
+          ctx.moveTo(x, curveY + 6);
+          ctx.quadraticCurveTo(x + lean * 0.5, curveY - h * 0.5, x + lean, curveY - h);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawWatermark(t) {
+        var finaleBoost = smoothstep(27.8, 29.8, t);
+        var fadeEnd = 1 - smoothstep(30.85, DURATION, t);
+        var baseAlpha = (0.36 + 0.60 * finaleBoost) * fadeEnd;
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Subtle persistent upper safe-zone watermark
+        ctx.font = '500 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillStyle = 'rgba(248, 222, 168, ' + (0.36 * (1 - finaleBoost * 0.85) * fadeEnd) + ')';
+        ctx.fillText('@sadi.vsn', W * 0.5, 218);
+
+        // Prominent glowing finale signature beneath the crescent moon
+        if (finaleBoost > 0.01) {
+          var yPos = lerp(740, 690, finaleBoost);
+          ctx.font = 'italic 48px Georgia, "Times New Roman", serif';
+          ctx.shadowColor = 'rgba(248, 210, 136, 0.65)';
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(252, 232, 186, ' + baseAlpha + ')';
+          ctx.fillText('@sadi.vsn', W * 0.5, yPos);
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(248, 210, 136, ' + (0.52 * finaleBoost * fadeEnd) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 - 86 * finaleBoost, yPos + 36);
+          ctx.lineTo(W * 0.5 + 86 * finaleBoost, yPos + 36);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSubtitles(t) {
+        var active = null;
+        for (var i = 0; i < subtitles.length; i++) {
+          if (t >= subtitles[i].start && t <= subtitles[i].end) {
+            active = subtitles[i];
+            break;
+          }
+        }
+        if (!active) return;
+
+        var fadeIn = smoothstep(active.start, active.start + 0.22, t);
+        var fadeOut = 1 - smoothstep(active.end - 0.22, active.end, t);
+        var alpha = Math.min(fadeIn, fadeOut);
+        var fontSize = active.lines.length > 1 ? 42 : 46;
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = (active.italic ? 'italic ' : '') + fontSize + 'px Georgia, "Times New Roman", serif';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = 'rgba(252, 240, 212, ' + alpha + ')';
+
+        var baseY = active.lines.length > 1 ? 1565 : 1595;
+        for (var k = 0; k < active.lines.length; k++) {
+          ctx.fillText(active.lines[k], W * 0.5, baseY + k * 58);
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // SCENE 1 (0.00s - 6.50s): Mother & Son Clasping Hands on Hill
+      // ============================================================
+      function drawScene1(t) {
+        drawNightSky(t, 0, 0.72);
+        drawTransparentCrescentMoon(540, 128, 0.80, 0.94);
+        drawCityBokeh(t, 1.0);
+
+        // Distant hills
+        ctx.fillStyle = '#081020';
+        ctx.beginPath();
+        ctx.moveTo(0, 1450);
+        ctx.quadraticCurveTo(280, 1270, 580, 1345);
+        ctx.quadraticCurveTo(860, 1280, W, 1380);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        drawOrnateLamp(875, GROUND_Y, 790, t, 1);
+        drawFallingLeaves(t, 0.9, 1);
+
+        var breatheS = Math.sin(t * 1.7) * 2.4;
+        var breatheM = Math.sin(t * 1.5 + 0.7) * 2.2;
+        var handX = 526;
+        var handY = 1142 + Math.sin(t * 1.6) * 2.5;
+
+        // Young Adult Son (left, x = 408, facing right)
+        renderUnifiedSilhouette(function (c) {
+          var sx = 408;
+          var shoulderY = 972 + breatheS;
+
+          drawSonHeadAtPivot(c, sx + 6, shoulderY - 8, true, 0.04);
+
+          // Tailored jacket torso
+          c.beginPath();
+          c.moveTo(sx - 26, shoulderY);
+          c.quadraticCurveTo(sx + 6, shoulderY - 12, sx + 34, shoulderY + 4);
+          c.bezierCurveTo(sx + 42, 1048, sx + 38, 1118, sx + 40, 1176);
+          c.lineTo(sx - 38, 1180);
+          c.bezierCurveTo(sx - 38, 1118, sx - 40, 1046, sx - 26, shoulderY);
+          c.closePath();
+          c.fill();
+
+          // Distinct trousers & shoes on GROUND_Y
+          c.beginPath();
+          c.moveTo(sx - 30, 1176);
+          c.lineTo(sx - 36, GROUND_Y - 6);
+          c.lineTo(sx - 10, GROUND_Y - 6);
+          c.lineTo(sx - 4, 1176);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.moveTo(sx + 8, 1174);
+          c.lineTo(sx + 16, GROUND_Y - 6);
+          c.lineTo(sx + 42, GROUND_Y - 6);
+          c.lineTo(sx + 34, 1174);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.ellipse(sx - 18, GROUND_Y - 3, 21, 8.5, 0, 0, Math.PI * 2);
+          c.ellipse(sx + 34, GROUND_Y - 3, 23, 8.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Son's arm reaching forward to gently clasp mother's hands
+          drawContinuousBezierArm(
+            c,
+            sx + 14, shoulderY + 26,
+            sx + 62, 1106 + breatheS * 0.5,
+            handX - 6, handY,
+            17, 13, 10
+          );
+          c.beginPath();
+          c.ellipse(handX, handY, 16, 11, 0.08, 0, Math.PI * 2);
+          c.fill();
+        }, 4, -2, '#f8d288', 0.90, '#050812');
+
+        // 45-50 y.o. Uzbek Mother (right, x = 646, facing left, ro'mol + kamzul + long flowing dress)
+        renderUnifiedSilhouette(function (c) {
+          var mx = 646;
+          var shoulderY = 1006 + breatheM;
+
+          drawMotherHeadAtPivot(c, mx - 4, shoulderY - 8, false, -0.03);
+
+          // Gentle kamzul & full-length flowing dress reaching hill
+          c.beginPath();
+          c.moveTo(mx - 30, shoulderY + 4);
+          c.quadraticCurveTo(mx, shoulderY - 12, mx + 32, shoulderY + 4);
+          c.bezierCurveTo(mx + 44, 1076, mx + 48, 1168, mx + 64, GROUND_Y - 4);
+          c.lineTo(mx - 58, GROUND_Y - 4);
+          c.bezierCurveTo(mx - 46, 1168, mx - 42, 1076, mx - 30, shoulderY + 4);
+          c.closePath();
+          c.fill();
+
+          // Subtle shoes peeking at hem
+          c.beginPath();
+          c.ellipse(mx - 22, GROUND_Y - 2, 19, 7.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Mother's arm reaching forward to hold son's hands
+          drawContinuousBezierArm(
+            c,
+            mx - 14, shoulderY + 26,
+            mx - 62, 1114 + breatheM * 0.5,
+            handX + 8, handY,
+            16, 12.5, 9.5
+          );
+        }, 4, -2, '#f8d288', 0.92, '#050812');
+
+        drawHillAndGrass(GROUND_Y);
+
+        // Opening hook text (0.15s - 3.00s)
+        var hookAlpha = smoothstep(0.15, 0.60, t) * (1 - smoothstep(2.40, 3.00, t));
+        if (hookAlpha > 0.01) {
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.font = 'italic 48px Georgia, "Times New Roman", serif';
+          ctx.fillStyle = 'rgba(250, 224, 168, ' + hookAlpha + ')';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = 16;
+          ctx.fillText('Ona, sizga rahmat...', W * 0.5, 420);
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // SCENE 2 (6.50s - 13.80s): Comforting Hand in Hard Times
+      // ============================================================
+      function drawScene2(t) {
+        drawNightSky(t, 0, 0.64);
+        drawTransparentCrescentMoon(540, 130, 0.80, 0.90);
+
+        // Distant ridge
+        ctx.fillStyle = '#070e1d';
+        ctx.beginPath();
+        ctx.moveTo(0, 1450);
+        ctx.quadraticCurveTo(360, 1290, 740, 1350);
+        ctx.quadraticCurveTo(940, 1310, W, 1370);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        drawOrnateLamp(875, GROUND_Y, 790, t, 1);
+        drawFallingLeaves(t, 0.95, 1.55);
+        drawGlowingMotes(t, 0.85, 1.4);
+
+        var breatheS = Math.sin(t * 1.5) * 2.5;
+        var breatheM = Math.sin(t * 1.4 + 0.5) * 2.2;
+        var comfortEase = smoothstep(7.0, 9.2, t);
+
+        // Young Adult Son (left, x = 448, slightly bowed in weariness/emotion)
+        renderUnifiedSilhouette(function (c) {
+          var sx = 448;
+          var shoulderY = 986 + breatheS;
+
+          // Head bowed gently downward
+          drawSonHeadAtPivot(c, sx + 12, shoulderY - 6, true, 0.28 - comfortEase * 0.06);
+
+          // Slightly stooped torso + jacket
+          c.beginPath();
+          c.moveTo(sx - 24, shoulderY + 4);
+          c.quadraticCurveTo(sx + 8, shoulderY - 10, sx + 34, shoulderY + 6);
+          c.bezierCurveTo(sx + 40, 1060, sx + 36, 1126, sx + 38, 1182);
+          c.lineTo(sx - 38, 1184);
+          c.bezierCurveTo(sx - 40, 1124, sx - 38, 1054, sx - 24, shoulderY + 4);
+          c.closePath();
+          c.fill();
+
+          // Complete legs & shoes on GROUND_Y
+          c.beginPath();
+          c.moveTo(sx - 30, 1180);
+          c.lineTo(sx - 36, GROUND_Y - 6);
+          c.lineTo(sx - 10, GROUND_Y - 6);
+          c.lineTo(sx - 4, 1180);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.moveTo(sx + 8, 1178);
+          c.lineTo(sx + 16, GROUND_Y - 6);
+          c.lineTo(sx + 42, GROUND_Y - 6);
+          c.lineTo(sx + 34, 1178);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.ellipse(sx - 18, GROUND_Y - 3, 21, 8.5, 0, 0, Math.PI * 2);
+          c.ellipse(sx + 34, GROUND_Y - 3, 23, 8.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Son's relaxed arm hanging at side
+          drawContinuousBezierArm(
+            c,
+            sx - 10, shoulderY + 28,
+            sx - 16, 1106 + breatheS * 0.5,
+            sx - 4, 1196 + breatheS * 0.3,
+            16, 12.5, 9.5
+          );
+        }, -3, -2, '#f8d288', 0.88, '#050812');
+
+        // Mother (right, x = 626, standing close & placing comforting hand on son's shoulder)
+        renderUnifiedSilhouette(function (c) {
+          var mx = 626;
+          var shoulderY = 1004 + breatheM;
+
+          drawMotherHeadAtPivot(c, mx - 6, shoulderY - 8, false, 0.05);
+
+          // Kamzul & full-length flowing dress
+          c.beginPath();
+          c.moveTo(mx - 30, shoulderY + 4);
+          c.quadraticCurveTo(mx, shoulderY - 12, mx + 32, shoulderY + 4);
+          c.bezierCurveTo(mx + 44, 1076, mx + 48, 1168, mx + 64, GROUND_Y - 4);
+          c.lineTo(mx - 58, GROUND_Y - 4);
+          c.bezierCurveTo(mx - 46, 1168, mx - 42, 1076, mx - 30, shoulderY + 4);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.ellipse(mx - 22, GROUND_Y - 2, 19, 7.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Comforting continuous Bezier arm resting warmly on son's shoulder
+          var handX = lerp(mx - 108, 474, comfortEase);
+          var handY = lerp(1048, 994 + breatheS, comfortEase);
+          drawContinuousBezierArm(
+            c,
+            mx - 18, shoulderY + 24,
+            mx - 86, 1044 + breatheM * 0.4,
+            handX, handY,
+            16.5, 12.5, 9.5
+          );
+          c.beginPath();
+          c.ellipse(handX - 6, handY + 2, 13, 8.5, -0.18, 0, Math.PI * 2);
+          c.fill();
+        }, 4, -2, '#fbe09e', 0.94, '#050812');
+
+        drawHillAndGrass(GROUND_Y);
+      }
+
+      // ============================================================
+      // SCENE 3 (13.80s - 20.00s): Cozy Rainy Room — Seated Mother in Du'a
+      // ============================================================
+      function drawScene3(t) {
+        var localT = t - 13.80;
+
+        // Warm dark amber radial interior wall gradient
+        var wallGrad = ctx.createRadialGradient(730, 860, 60, 540, 960, 1250);
+        wallGrad.addColorStop(0, '#2a1c12');
+        wallGrad.addColorStop(0.42, '#171212');
+        wallGrad.addColorStop(0.82, '#0a0b14');
+        wallGrad.addColorStop(1, '#04060c');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Tall rainy window on right (x: 520..985, y: 260..1040)
+        var winX = 520, winY = 260, winW = 465, winH = 780;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(winX, winY, winW, winH);
+        ctx.clip();
+
+        var outSky = ctx.createLinearGradient(0, winY, 0, winY + winH);
+        outSky.addColorStop(0, '#050a18');
+        outSky.addColorStop(0.6, '#0d1a32');
+        outSky.addColorStop(1, '#14243e');
+        ctx.fillStyle = outSky;
+        ctx.fillRect(winX, winY, winW, winH);
+
+        // Swaying tree branches outside window
+        var sway = Math.sin(t * 1.4) * 14;
+        ctx.strokeStyle = '#060a14';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(winX + winW + 20, winY + 460);
+        ctx.quadraticCurveTo(winX + 320, winY + 380 + sway * 0.5, winX + 180, winY + 290 + sway);
+        ctx.moveTo(winX + 340, winY + 390 + sway * 0.4);
+        ctx.quadraticCurveTo(winX + 280, winY + 260, winX + 230, winY + 180 + sway * 1.1);
+        ctx.stroke();
+
+        // Falling rain streaks
+        ctx.strokeStyle = 'rgba(190, 214, 245, 0.28)';
+        ctx.lineWidth = 1.6;
+        for (var r = 0; r < rainStreaks.length; r++) {
+          var rs = rainStreaks[r];
+          var ry = winY + ((rs.y - winY + localT * rs.speed) % (winH + 80)) - 40;
+          var rx = rs.x - (ry - winY) * 0.14;
+          ctx.globalAlpha = rs.alpha;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - rs.len * 0.16, ry + rs.len);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Sliding rain droplets on glass
+        for (var g = 0; g < glassDrops.length; g++) {
+          var gd = glassDrops[g];
+          var gy = winY + ((gd.y - winY + localT * gd.speed) % winH);
+          var gx = gd.x + Math.sin(t * 1.2 + gd.phase) * 3;
+          ctx.fillStyle = 'rgba(220, 234, 255, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, gd.r * 0.72, gd.r * 1.25, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Window frame & mullions
+        ctx.strokeStyle = '#090b12';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(winX, winY, winW, winH);
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(winX + winW * 0.5, winY);
+        ctx.lineTo(winX + winW * 0.5, winY + winH);
+        ctx.moveTo(winX, winY + winH * 0.48);
+        ctx.lineTo(winX + winW, winY + winH * 0.48);
+        ctx.stroke();
+
+        // Floor area below FLOOR_Y = 1410 (clean space for subtitles)
+        ctx.fillStyle = '#05070e';
+        ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+        ctx.fillStyle = 'rgba(248, 198, 114, 0.16)';
+        ctx.fillRect(0, FLOOR_Y, W, 3);
+
+        // Wooden table on center-right (top at y = 1130, legs on FLOOR_Y = 1410)
+        var tableX = 530, tableW = 410, tableY = 1130;
+        ctx.fillStyle = '#0c0d14';
+        ctx.fillRect(tableX, tableY, tableW, 24);
+        ctx.fillRect(tableX + 26, tableY + 24, 22, FLOOR_Y - (tableY + 24));
+        ctx.fillRect(tableX + tableW - 48, tableY + 24, 22, FLOOR_Y - (tableY + 24));
+
+        // Glowing warm table lamp on right side of table
+        var lampX = 810, lampBaseY = tableY;
+        var lampFlicker = 0.94 + 0.06 * Math.sin(t * 2.8);
+        var lampGlow = ctx.createRadialGradient(lampX, lampBaseY - 120, 14, lampX - 80, lampBaseY - 80, 520);
+        lampGlow.addColorStop(0, 'rgba(255, 222, 146, ' + (0.62 * lampFlicker) + ')');
+        lampGlow.addColorStop(0.32, 'rgba(240, 174, 82, ' + (0.26 * lampFlicker) + ')');
+        lampGlow.addColorStop(0.75, 'rgba(180, 108, 42, ' + (0.07 * lampFlicker) + ')');
+        lampGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = lampGlow;
+        ctx.beginPath();
+        ctx.arc(lampX - 40, lampBaseY - 100, 520, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lamp stand & shade
+        ctx.fillStyle = '#090b12';
+        ctx.beginPath();
+        ctx.ellipse(lampX, lampBaseY - 4, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(lampX - 7, lampBaseY - 96, 14, 92);
+
+        ctx.beginPath();
+        ctx.moveTo(lampX - 42, lampBaseY - 156);
+        ctx.lineTo(lampX + 42, lampBaseY - 156);
+        ctx.lineTo(lampX + 64, lampBaseY - 86);
+        ctx.lineTo(lampX - 64, lampBaseY - 86);
+        ctx.closePath();
+        ctx.fillStyle = '#f8d288';
+        ctx.fill();
+        ctx.strokeStyle = '#090b12';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Wooden chair drawn BEHIND mother (seat at y = 1218, legs firmly on FLOOR_Y = 1410)
+        var seatY = 1218;
+        ctx.fillStyle = '#0b0d14';
+        ctx.fillRect(240, 995, 22, FLOOR_Y - 995);      // rear upright & back leg
+        ctx.fillRect(240, seatY, 175, 20);              // chair seat
+        ctx.fillRect(390, seatY + 20, 20, FLOOR_Y - (seatY + 20)); // front leg
+        ctx.fillRect(248, 1045, 24, 140);               // backrest slat
+
+        // Ascending golden du'a particles above mother's cupped hands
+        for (var p = 0; p < duaSparks.length; p++) {
+          var ds = duaSparks[p];
+          var py = 1090 - ((localT * ds.speed + ds.phase * 90) % 440);
+          var px = ds.x + Math.sin(t * 1.6 + ds.phase) * 20;
+          var pa = smoothstep(650, 770, py) * (1 - smoothstep(1030, 1090, py));
+          ctx.fillStyle = 'rgba(255, 228, 162, ' + (0.68 * pa) + ')';
+          ctx.beginPath();
+          ctx.arc(px, py, ds.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        var breathe = Math.sin(t * 1.5) * 2.2;
+        var duaLift = smoothstep(14.4, 17.5, t) * -14;
+
+        // COMPLETE SEATED MOTHER SILHOUETTE (facing right toward window/table lamp)
+        renderUnifiedSilhouette(function (c) {
+          var neckX = 334;
+          var neckY = 984 + breathe;
+
+          // Hierarchical mother head with ro'mol & rear bun
+          drawMotherHeadAtPivot(c, neckX, neckY, true, 0.08);
+
+          // Continuous seated torso -> hips/lap resting solidly on chair seat -> bent knees -> flowing long dress down to shoes on FLOOR_Y = 1410
+          c.beginPath();
+          c.moveTo(286, 1002 + breathe); // back shoulder
+          c.quadraticCurveTo(324, 984 + breathe, 358, 1004 + breathe); // front shoulder/chest
+          c.bezierCurveTo(372, 1068, 370, 1134, 376, 1172); // upper front torso to waist
+          c.bezierCurveTo(418, 1168, 464, 1172, 488, 1192); // seated lap/thighs extending forward
+          c.bezierCurveTo(504, 1208, 502, 1244, 496, 1300); // bent knees descending
+          c.bezierCurveTo(492, 1348, 496, 1384, 502, FLOOR_Y - 6); // front dress hem
+          c.lineTo(396, FLOOR_Y - 6); // back dress hem behind ankles
+          c.bezierCurveTo(396, 1346, 396, 1286, 392, 1242); // inner knee/calf under chair
+          c.bezierCurveTo(348, 1236, 294, 1234, 272, 1218); // seated hips solidly on chair seat (y = 1218)
+          c.bezierCurveTo(264, 1168, 270, 1076, 286, 1002 + breathe); // back torso
+          c.closePath();
+          c.fill();
+
+          // Shoes resting firmly on FLOOR_Y = 1410
+          c.beginPath();
+          c.ellipse(486, FLOOR_Y - 3, 24, 8.5, 0, 0, Math.PI * 2);
+          c.ellipse(446, FLOOR_Y - 3, 22, 8, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Continuous Bezier arm raised gently forward over the table in heartfelt du'a
+          drawContinuousBezierArm(
+            c,
+            344, 1024 + breathe,
+            408, 1118 + breathe * 0.5,
+            494, 1074 + duaLift,
+            17, 13, 9.5
+          );
+
+          // Cupped open palms facing upward in du'a
+          c.beginPath();
+          c.moveTo(486, 1078 + duaLift);
+          c.quadraticCurveTo(514, 1084 + duaLift, 534, 1058 + duaLift);
+          c.quadraticCurveTo(526, 1048 + duaLift, 508, 1058 + duaLift);
+          c.quadraticCurveTo(498, 1064 + duaLift, 484, 1066 + duaLift);
+          c.closePath();
+          c.fill();
+        }, 4, -2, '#fbe09e', 0.94, '#050812');
+      }
+
+      // ============================================================
+      // SCENE 4 (20.00s - 31.60s): Tender Embrace & Uniform Sky Pan
+      // ============================================================
+      function drawScene4(t) {
+        var panProgress = smoothstep(27.6, 30.9, t);
+        var panY = panProgress * 520;
+
+        drawNightSky(t, panY, 0.88 * (1 - panProgress * 0.35));
+        drawTransparentCrescentMoon(540, 128 + panY * 0.42, 0.80 + panProgress * 0.24, 1.0);
+
+        // ENTIRE WORLD translated uniformly via ctx.translate(0, panY) -> ZERO stretching!
+        ctx.save();
+        ctx.translate(0, panY);
+
+        drawOrnateLamp(875, GROUND_Y, 790, t, 1);
+        drawFallingLeaves(t, 0.90 * (1 - panProgress * 0.45), 1);
+        drawGlowingMotes(t, 0.85 * (1 - panProgress * 0.4), 0.7);
+
+        // Warm golden backlit halo directly behind mother & son
+        var backGlow = ctx.createRadialGradient(540, 1110, 30, 540, 1110, 450);
+        backGlow.addColorStop(0, 'rgba(255, 214, 134, 0.50)');
+        backGlow.addColorStop(0.5, 'rgba(222, 152, 68, 0.18)');
+        backGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = backGlow;
+        ctx.beginPath();
+        ctx.arc(540, 1110, 450, 0, Math.PI * 2);
+        ctx.fill();
+
+        var breathe = Math.sin(t * 1.5) * 2.2;
+
+        // Young Adult Son (left, x = 478, leaning warmly into embrace)
+        renderUnifiedSilhouette(function (c) {
+          var sx = 478;
+          var shoulderY = 976 + breathe;
+
+          drawSonHeadAtPivot(c, sx + 22, shoulderY - 6, true, 0.20);
+
+          // Tailored jacket torso
+          c.beginPath();
+          c.moveTo(sx - 24, shoulderY + 2);
+          c.quadraticCurveTo(sx + 10, shoulderY - 12, sx + 36, shoulderY + 4);
+          c.bezierCurveTo(sx + 44, 1054, sx + 38, 1122, sx + 38, 1178);
+          c.lineTo(sx - 38, 1182);
+          c.bezierCurveTo(sx - 38, 1122, sx - 38, 1052, sx - 24, shoulderY + 2);
+          c.closePath();
+          c.fill();
+
+          // Distinct standing legs & shoes on GROUND_Y
+          c.beginPath();
+          c.moveTo(sx - 30, 1178);
+          c.lineTo(sx - 38, GROUND_Y - 6);
+          c.lineTo(sx - 12, GROUND_Y - 6);
+          c.lineTo(sx - 4, 1178);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.moveTo(sx + 6, 1176);
+          c.lineTo(sx + 12, GROUND_Y - 6);
+          c.lineTo(sx + 38, GROUND_Y - 6);
+          c.lineTo(sx + 32, 1176);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.ellipse(sx - 20, GROUND_Y - 3, 21, 8.5, 0, 0, Math.PI * 2);
+          c.ellipse(sx + 30, GROUND_Y - 3, 23, 8.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Son's arm embracing his mother warmly
+          drawContinuousBezierArm(
+            c,
+            sx + 14, shoulderY + 26,
+            sx + 74, 1052 + breathe,
+            sx + 126, 1034 + breathe,
+            17, 13.5, 10
+          );
+        }, -3, -2, '#f8d288', 0.90, '#050812');
+
+        // 45-50 y.o. Uzbek Mother (right, x = 594, resting loving hand on son's arm/shoulder)
+        renderUnifiedSilhouette(function (c) {
+          var mx = 594;
+          var shoulderY = 1004 + breathe * 0.85;
+
+          drawMotherHeadAtPivot(c, mx - 14, shoulderY - 8, false, -0.14);
+
+          // Kamzul & full-length flowing dress reaching GROUND_Y
+          c.beginPath();
+          c.moveTo(mx - 30, shoulderY + 4);
+          c.quadraticCurveTo(mx, shoulderY - 12, mx + 32, shoulderY + 4);
+          c.bezierCurveTo(mx + 44, 1076, mx + 48, 1168, mx + 64, GROUND_Y - 4);
+          c.lineTo(mx - 54, GROUND_Y - 4);
+          c.bezierCurveTo(mx - 44, 1168, mx - 40, 1076, mx - 30, shoulderY + 4);
+          c.closePath();
+          c.fill();
+
+          c.beginPath();
+          c.ellipse(mx - 20, GROUND_Y - 2, 19, 7.5, 0, 0, Math.PI * 2);
+          c.fill();
+
+          // Mother's loving hand resting warmly on son's shoulder/arm
+          drawContinuousBezierArm(
+            c,
+            mx - 14, shoulderY + 24,
+            mx - 62, 1054 + breathe * 0.7,
+            mx - 114, 1034 + breathe * 0.7,
+            16, 12.5, 9.5
+          );
+        }, 4, -2, '#fbe09e', 0.94, '#050812');
+
+        drawHillAndGrass(GROUND_Y);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // MASTER FRAME RENDERER (Strict Exclusive Scenes + Dip-to-Black)
+      // ============================================================
+      function renderFrame(t) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 0;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#040710';
+        ctx.fillRect(0, 0, W, H);
+
+        // Strict exclusive scene routing (ZERO scene bleeding)
+        if (t < 6.50) {
+          drawScene1(t);
+        } else if (t < 13.80) {
+          drawScene2(t);
+        } else if (t < 20.00) {
+          drawScene3(t);
+        } else {
+          drawScene4(t);
+        }
+
+        // Subtle cinematic vignette
+        var vig = ctx.createRadialGradient(W * 0.5, H * 0.46, W * 0.36, W * 0.5, H * 0.5, H * 0.68);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(2, 4, 10, 0.46)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        drawWatermark(t);
+        drawSubtitles(t);
+
+        // Smooth Dip-to-Black transitions at exact cuts (6.50s, 13.80s, 20.00s)
+        var dipAlpha = 0;
+        var cuts = [6.50, 13.80, 20.00];
+        var halfDip = 0.24;
+        for (var i = 0; i < cuts.length; i++) {
+          var dist = Math.abs(t - cuts[i]);
+          if (dist < halfDip) {
+            dipAlpha = Math.max(dipAlpha, 1 - dist / halfDip);
+          }
+        }
+        if (t < 0.35) dipAlpha = Math.max(dipAlpha, 1 - t / 0.35);
+        if (t > 30.85) dipAlpha = Math.max(dipAlpha, clamp((t - 30.85) / 0.75, 0, 1));
+
+        if (dipAlpha > 0.005) {
+          ctx.fillStyle = 'rgba(0, 0, 0, ' + clamp(dipAlpha, 0, 1) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Anti-banding moving 128x128 monochrome grain overlay
+        if (grainPattern) {
+          ctx.save();
+          var gx = Math.floor((t * 37) % 128);
+          var gy = Math.floor((t * 53) % 128);
+          ctx.translate(-gx, -gy);
+          ctx.fillStyle = grainPattern;
+          ctx.fillRect(gx, gy, W + 128, H + 128);
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // AUDIO, PLAYBACK & PREVIEW SCRUBBER ENGINE
+      // ============================================================
+      var audio = document.getElementById('bgAudio');
+      var controlsEl = document.getElementById('controls');
+      var playBtn = document.getElementById('playBtn');
+      var playIcon = document.getElementById('playIcon');
+      var exportBtn = document.getElementById('exportBtn');
+      var scrubSlider = document.getElementById('scrubSlider');
+      var timeLabel = document.getElementById('timeLabel');
+      var sceneBtns = document.querySelectorAll('.scene-btn');
+      var statusPill = document.getElementById('statusPill');
+      var exportModal = document.getElementById('exportModal');
+      var modalTitle = document.getElementById('modalTitle');
+      var exportInfo = document.getElementById('exportInfo');
+      var downloadLink = document.getElementById('downloadLink');
+      var shareBtn = document.getElementById('shareBtn');
+      var closeModalBtn = document.getElementById('closeModalBtn');
+
+      var audioCtx = null;
+      var mediaDest = null;
+      var audioSourceNode = null;
+
+      var isPlaying = false;
+      var isExporting = false;
+      var currentTime = 1.80;
+      var lastPerf = 0;
+      var idleTime = 0;
+      var hasScrubbed = false;
+      var exportedFile = null;
+      var exportedUrl = null;
+
+      function formatTime(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      function updateScrubberUI(t) {
+        scrubSlider.value = clamp(t, 0, DURATION).toFixed(2);
+        timeLabel.textContent = formatTime(t) + ' / ' + formatTime(DURATION);
+        var activeScene = t < 6.50 ? '1' : (t < 13.80 ? '2' : (t < 20.00 ? '3' : '4'));
+        for (var i = 0; i < sceneBtns.length; i++) {
+          if (sceneBtns[i].getAttribute('data-scene') === activeScene) {
+            sceneBtns[i].classList.add('active');
+          } else {
+            sceneBtns[i].classList.remove('active');
+          }
+        }
+      }
+
+      function setPlayIcon(mode) {
+        if (mode === 'replay') {
+          playIcon.innerHTML = '<path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"></path>';
+          playIcon.style.marginLeft = '0px';
+        } else {
+          playIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
+          playIcon.style.marginLeft = '3px';
+        }
+      }
+
+      function playAudioNow(targetTime) {
+        if (!audio) return;
+        try {
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          audio.volume = 1.0;
+          if (audio.readyState >= 1) {
+            audio.currentTime = targetTime;
+          }
+          var p = audio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function startPlayback(fromStart) {
+        if (fromStart || currentTime >= DURATION - 0.05) {
+          currentTime = 0;
+        } else if (!hasScrubbed && currentTime <= 1.85) {
+          currentTime = 0;
+        }
+        isPlaying = true;
+        lastPerf = performance.now();
+        controlsEl.classList.add('hidden');
+        playAudioNow(currentTime);
+      }
+
+      function pausePlayback(showReplay) {
+        isPlaying = false;
+        if (audio) {
+          try { audio.pause(); } catch (e) {}
+        }
+        setPlayIcon(showReplay ? 'replay' : 'play');
+        updateScrubberUI(currentTime);
+        if (!isExporting) {
+          controlsEl.classList.remove('hidden');
+        }
+      }
+
+      playBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isExporting) return;
+        startPlayback(currentTime >= DURATION - 0.1);
+      });
+
+      canvas.addEventListener('click', function () {
+        if (isExporting || exportModal.classList.contains('open')) return;
+        if (isPlaying) pausePlayback(false);
+        else startPlayback(currentTime >= DURATION - 0.1);
+      });
+
+      scrubSlider.addEventListener('input', function (e) {
+        e.stopPropagation();
+        hasScrubbed = true;
+        currentTime = parseFloat(scrubSlider.value) || 0;
+        updateScrubberUI(currentTime);
+        renderFrame(currentTime);
+      });
+
+      for (var sb = 0; sb < sceneBtns.length; sb++) {
+        sceneBtns[sb].addEventListener('click', function (e) {
+          e.stopPropagation();
+          hasScrubbed = true;
+          currentTime = parseFloat(this.getAttribute('data-t')) || 0;
+          updateScrubberUI(currentTime);
+          renderFrame(currentTime);
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (isExporting) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (isPlaying) pausePlayback(false);
+          else startPlayback(currentTime >= DURATION - 0.1);
+        } else if (e.key === 'e' || e.key === 'E') {
+          e.preventDefault();
+          startExport();
+        }
+      });
+
+      // ============================================================
+      // 1080p 60FPS / 18 Mbps EXPORT ENGINE (Safari MP4 + Chrome)
+      // ============================================================
+      function pickSupportedMime() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        var candidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=avc1',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm'
+        ];
+        for (var i = 0; i < candidates.length; i++) {
+          if (MediaRecorder.isTypeSupported(candidates[i])) {
+            return candidates[i];
+          }
+        }
+        return '';
+      }
+
+      function showMessageModal(title, message) {
+        modalTitle.textContent = title;
+        exportInfo.textContent = message;
+        downloadLink.style.display = 'none';
+        shareBtn.style.display = 'none';
+        exportModal.classList.add('open');
+      }
+
+      function startExport() {
+        if (isExporting) return;
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showMessageModal(
+            'Eksport qo‘llab-quvvatlanmadi',
+            'Ushbu brauzerda to‘g‘ridan-to‘g‘ri video yozish mavjud emas. GitHub Pages orqali Safari yoki Chrome’da ochib urinib ko‘ring.'
+          );
+          return;
+        }
+
+        isExporting = true;
+        controlsEl.classList.add('hidden');
+        statusPill.style.display = 'block';
+        statusPill.textContent = '1080p yozilmoqda: 0%';
+
+        var stream = canvas.captureStream(60);
+
+        // Attach Web Audio API strictly on Export gesture
+        if (audio) {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!audioCtx && AC) {
+              audioCtx = new AC();
+              mediaDest = audioCtx.createMediaStreamDestination();
+              audioSourceNode = audioCtx.createMediaElementSource(audio);
+              audioSourceNode.connect(mediaDest);
+              audioSourceNode.connect(audioCtx.destination);
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume();
+            }
+            if (mediaDest && mediaDest.stream.getAudioTracks().length > 0) {
+              stream.addTrack(mediaDest.stream.getAudioTracks()[0]);
+            }
+          } catch (e) {}
+        }
+
+        var mime = pickSupportedMime();
+        var opts = { videoBitsPerSecond: 18000000 };
+        if (mime) opts.mimeType = mime;
+
+        var recorder;
+        try {
+          recorder = new MediaRecorder(stream, opts);
+        } catch (err) {
+          recorder = new MediaRecorder(stream);
+        }
+
+        var chunks = [];
+        recorder.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        recorder.onstop = function () {
+          isExporting = false;
+          isPlaying = false;
+          statusPill.style.display = 'none';
+
+          var finalMime = recorder.mimeType || mime || 'video/mp4';
+          var isMp4 = finalMime.indexOf('mp4') !== -1;
+          var ext = isMp4 ? 'mp4' : 'webm';
+          var fileName = 'ona-sizga-rahmat.' + ext;
+          var blob = new Blob(chunks, { type: finalMime });
+
+          if (exportedUrl) URL.revokeObjectURL(exportedUrl);
+          exportedUrl = URL.createObjectURL(blob);
+          exportedFile = null;
+          try {
+            exportedFile = new File([blob], fileName, { type: finalMime });
+          } catch (e) {}
+
+          modalTitle.textContent = 'Video tayyor';
+          downloadLink.style.display = 'inline-block';
+          downloadLink.href = exportedUrl;
+          downloadLink.download = fileName;
+          exportInfo.textContent = '1080×1920 (' + ext.toUpperCase() + ', ' + (blob.size / (1024 * 1024)).toFixed(1) + ' MB) tayyor.';
+
+          if (navigator.canShare && exportedFile && navigator.canShare({ files: [exportedFile] })) {
+            shareBtn.style.display = 'inline-block';
+          } else {
+            shareBtn.style.display = 'none';
+          }
+
+          exportModal.classList.add('open');
+          setPlayIcon('replay');
+        };
+
+        currentTime = 0;
+        isPlaying = true;
+        lastPerf = performance.now();
+        playAudioNow(0);
+        recorder.start(250);
+
+        var checkEnd = setInterval(function () {
+          var pct = Math.min(100, Math.floor((currentTime / DURATION) * 100));
+          statusPill.textContent = '1080p yozilmoqda: ' + pct + '%';
+
+          if (!isExporting || currentTime >= DURATION) {
+            clearInterval(checkEnd);
+            if (recorder.state !== 'inactive') {
+              recorder.stop();
+            }
+            if (audio) {
+              try {
+                audio.pause();
+                audio.volume = 1.0;
+              } catch (e) {}
+            }
+          }
+        }, 120);
+      }
+
+      exportBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        startExport();
+      });
+
+      shareBtn.addEventListener('click', function () {
+        if (navigator.share && exportedFile) {
+          navigator.share({
+            files: [exportedFile],
+            title: 'Ona, sizga rahmat — @sadi.vsn'
+          }).catch(function () {});
+        }
+      });
+
+      closeModalBtn.addEventListener('click', function () {
+        exportModal.classList.remove('open');
+        controlsEl.classList.remove('hidden');
+      });
+
+      // ============================================================
+      // MAIN ANIMATION LOOP
+      // ============================================================
+      function tick(now) {
+        if (isPlaying) {
+          var dt = Math.min(0.05, (now - lastPerf) / 1000);
+          lastPerf = now;
+
+          if (audio && !audio.paused && audio.readyState >= 2 && !isNaN(audio.currentTime) && audio.currentTime > 0) {
+            currentTime = audio.currentTime;
+          } else {
+            currentTime += dt;
+          }
+
+          // Smooth audio volume fade-out during final 0.8s (30.8s -> 31.6s)
+          if (audio && !audio.paused) {
+            try {
+              if (currentTime >= 30.80) {
+                audio.volume = clamp((DURATION - currentTime) / 0.80, 0, 1);
+              } else {
+                audio.volume = 1.0;
+              }
+            } catch (e) {}
+          }
+
+          if (currentTime >= DURATION) {
+            currentTime = DURATION;
+            renderFrame(DURATION);
+            if (!isExporting) {
+              pausePlayback(true);
+            }
+          } else {
+            renderFrame(currentTime);
+          }
+        } else {
+          idleTime += 0.016;
+          var previewT = hasScrubbed ? currentTime : (1.80 + (idleTime % 3.2));
+          renderFrame(previewT);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.onload = function () {
+        updateScrubberUI(currentTime);
+        renderFrame(currentTime);
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
